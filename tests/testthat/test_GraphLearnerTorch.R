@@ -196,5 +196,123 @@ test_that("graph whose base learner is a LearnerTorch", {
   expect_class(as_learner_torch(as_graph(mlp)), "GraphLearnerTorch")
   expect_equal(as_learner_torch(as_learner(po("scale") %>>% mlp))$optimizer$id, "sgd")
 
-  expect_error(as_learner_torch(po("scale") %>>% lrn("classif.rpart")), "neither a PipeOpTorchModel")
+  expect_error(as_learner_torch(po("scale") %>>% lrn("classif.rpart")), "not all of its base learners")
+})
+
+mlp = function(id, ...) {
+  lrn("classif.mlp", id = id, epochs = 1, batch_size = 32, neurons = 5, ...)
+}
+
+test_that("as_learner() returns a GraphLearnerTorch for graphs whose base learners are torch learners", {
+  learner = lrn("classif.mlp")
+  expect_equal(learner$graph_class, "GraphTorch")
+  expect_error({learner$graph_class = "x"}, "read-only")
+  expect_equal(po("torch_model_classif")$learner$graph_class, "GraphTorch")
+
+  graph = simple_graph() %>>% po("torch_model_classif", epochs = 1, batch_size = 32)
+  learner = as_learner(graph)
+  expect_class(learner, "GraphLearnerTorch")
+  # the arguments of as_learner() keep their meaning
+  expect_identical(learner$graph, graph)
+  expect_equal(learner$id, paste(graph$ids(sorted = TRUE), collapse = "."))
+  learner = as_learner(po("scale") %>>% mlp("mlp"), clone = TRUE, id = "scaled_mlp", predict_type = "prob")
+  expect_class(learner, "GraphLearnerTorch")
+  expect_equal(learner$id, "scaled_mlp")
+  expect_equal(learner$predict_type, "prob")
+  expect_class(po("learner", po("scale") %>>% mlp("mlp"))$learner, "GraphLearnerTorch")
+
+  # a base learner that is not a torch learner, also on another branch, gives a plain GraphLearner
+  expect_false(test_class(as_learner(po("scale") %>>% lrn("classif.rpart")), "GraphLearnerTorch"))
+  graph = ppl("branch", list(a = mlp("a"), b = lrn("classif.rpart", id = "b")))
+  expect_false(test_class(as_learner(graph), "GraphLearnerTorch"))
+})
+
+test_that("branching between torch learners uses the selected branch", {
+  task = tsk("iris")
+  graph = ppl("branch", list(
+    a = po("scale") %>>% mlp("a", optimizer = t_opt("sgd", lr = 0.1)),
+    b = mlp("b", optimizer = t_opt("adam"), callbacks = t_clbk("history"))
+  ))
+  learner = as_learner(graph)
+  expect_class(learner, "GraphLearnerTorch")
+  x_mean = function(ds) as.numeric(ds$.getbatch(seq_len(task$nrow))$x[[1L]]$mean())
+
+  learner$param_set$set_values(branch.selection = "a")
+  expect_equal(learner$optimizer$id, "sgd")
+  expect_equal(learner$callbacks, list())
+  expect_equal(x_mean(learner$dataset(task)), 0, tolerance = 1e-5)
+
+  learner$param_set$set_values(branch.selection = "b")
+  expect_equal(learner$optimizer$id, "adam")
+  expect_equal(ids(learner$callbacks), "history")
+  expect_equal(x_mean(learner$dataset(task)), mean(as.matrix(task$data(cols = task$feature_names))),
+    tolerance = 1e-5)
+  learner$train(task)
+  expect_class(learner$network, "nn_module")
+  expect_equal(x_mean(learner$dataset(task, stage = "predict")), x_mean(learner$dataset(task, stage = "train")))
+
+  # without a selection, there is no unique active torch learner, which only the methods complain about
+  learner$param_set$set_values(branch.selection = to_tune())
+  expect_error(learner$dataset(task), "several active base learners \\('a', 'b'\\)")
+  expect_error(learner$optimizer, "several active base learners")
+})
+
+test_that("branching between graphs ending in a PipeOpTorchModel uses the selected branch", {
+  task = tsk("iris")
+  graph_b = po("torch_ingress_num") %>>% nn("head") %>>% po("torch_loss", "cross_entropy") %>>%
+    po("torch_optimizer", "sgd", lr = 0.1)
+  graph_b$update_ids(postfix = "_b")
+  graph = ppl("branch", list(
+    a = simple_graph() %>>% po("torch_model_classif", id = "model_a", epochs = 1, batch_size = 32),
+    b = graph_b %>>% po("torch_model_classif", id = "model_b", epochs = 1, batch_size = 32)
+  ))
+  learner = as_learner(graph)
+  expect_class(learner, "GraphLearnerTorch")
+
+  learner$param_set$set_values(branch.selection = "a")
+  expect_equal(learner$optimizer$id, "adam")
+  expect_equal(names(learner$dataset(task)$.getbatch(1)$x), "torch_ingress_num.input")
+
+  learner$param_set$set_values(branch.selection = "b")
+  expect_equal(learner$optimizer$id, "sgd")
+  expect_equal(names(learner$dataset(task)$.getbatch(1)$x), "torch_ingress_num_b.input")
+  learner$train(task)
+  expect_equal(names(learner$network$shapes_in), "torch_ingress_num_b.input")
+  expect_equal(names(learner$dataset(task, stage = "predict")$.getbatch(1)$x), "torch_ingress_num_b.input")
+})
+
+test_that("an ensemble of torch learners is a GraphLearnerTorch, but has no unique network", {
+  task = tsk("iris")
+  learner = as_learner(gunion(list(mlp("a"), mlp("b"))) %>>% po("classifavg", innum = 2))
+  expect_class(learner, "GraphLearnerTorch")
+  expect_error(learner$dataset(task), "several active base learners")
+  expect_error(learner$loss, "several active base learners")
+  learner$train(task)
+  expect_class(learner$predict(task), "PredictionClassif")
+  expect_error(learner$network, "no unique")
+})
+
+test_that("nested GraphLearners whose base learner is a torch learner", {
+  task = tsk("iris")
+  petals = function() po("select", selector = selector_grep("^Petal"))
+  inner_graph = po("scale") %>>% mlp("mlp", optimizer = t_opt("sgd", lr = 0.1))
+  # a plain GraphLearner of such a graph is treated like a GraphLearnerTorch, see GraphLearner$graph_class
+  for (inner in list(as_learner(inner_graph, clone = TRUE), GraphLearner$new(inner_graph))) {
+    learner = as_learner(petals() %>>% inner)
+    expect_class(learner, "GraphLearnerTorch")
+    expect_equal(learner$optimizer$id, "sgd")
+    # the features are first selected by the outer graph and then scaled by the inner one
+    x = learner$dataset(task)$.getbatch(seq_len(task$nrow))$x[[1L]]
+    expect_equal(x$shape, c(150, 2))
+    expect_equal(as.numeric(x$mean()), 0, tolerance = 1e-5)
+    learner$train(task)
+    expect_class(learner$network, "nn_module")
+    expect_equal(learner$dataset(task, stage = "predict")$.getbatch(1:3)$x[[1L]]$shape, c(3, 2))
+  }
+
+  inner = as_learner(simple_graph() %>>% po("torch_model_classif", epochs = 1, batch_size = 32))
+  learner = as_learner(petals() %>>% inner)
+  expect_class(learner, "GraphLearnerTorch")
+  expect_equal(learner$loss$id, "cross_entropy")
+  expect_equal(learner$dataset(task)$.getbatch(1:3)$x$torch_ingress_num.input$shape, c(3, 2))
 })

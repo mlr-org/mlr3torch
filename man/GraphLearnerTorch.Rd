@@ -4,16 +4,25 @@
 \alias{GraphLearnerTorch}
 \title{Graph Learner for Torch Networks}
 \description{
-The \code{\link[mlr3pipelines:GraphLearner]{GraphLearner}} that \code{\link[=as_learner_torch]{as_learner_torch()}} returns.
+The \code{\link[mlr3pipelines:GraphLearner]{GraphLearner}} that \code{\link[mlr3:as_learner]{as_learner()}} and
+\code{\link[=as_learner_torch]{as_learner_torch()}} return for graphs whose base learners are \code{\link{LearnerTorch}}es.
 On top of a \code{GraphLearner} it has the \verb{$network}, \verb{$loss}, \verb{$optimizer} and \verb{$callbacks} fields
 and the \verb{$dataset()} method of a \code{\link{LearnerTorch}}.
 If the graph contains a \code{\link[=mlr_pipeops_torch_model]{PipeOpTorchModel}}, the loss, optimizer and
 callbacks are those of its configuring operators, otherwise those of its base \code{\link{LearnerTorch}}.
+The base learner can also be a \code{\link[mlr3pipelines:GraphLearner]{GraphLearner}} of such a graph.
+
+These fields and methods refer to the base learner that the selection of the
+\code{\link[mlr3pipelines:PipeOpBranch]{PipeOpBranch}} operators in the graph activates.
+They throw an error if there is no unique active base learner, e.g. for an ensemble of several torch
+learners, or if the selection of a branch is not set, e.g. because it is tuned.
+
 It is not in the \code{\link[mlr3:mlr_learners]{mlr_learners}} dictionary, because it cannot be
 constructed without a graph.
 }
 \seealso{
 Other Learner:
+\code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}},
 \code{\link[=as_learner_torch]{as_learner_torch()}},
 \code{\link{mlr_learners.ft_transformer}},
 \code{\link{mlr_learners.mlp}},

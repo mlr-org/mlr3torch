@@ -93,6 +93,7 @@ reference:
     contents:
       - starts_with("mlr_learners")
       - as_learner_torch
+      - as_learner.GraphTorch
       - GraphLearnerTorch
       - replace_head
   - title: Tasks

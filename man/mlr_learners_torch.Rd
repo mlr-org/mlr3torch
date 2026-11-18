@@ -501,6 +501,7 @@ to implement the private \verb{$.additional_phash_input()}.
 \seealso{
 Other Learner:
 \code{\link{GraphLearnerTorch}},
+\code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}},
 \code{\link[=as_learner_torch]{as_learner_torch()}},
 \code{\link{mlr_learners.ft_transformer}},
 \code{\link{mlr_learners.mlp}},
@@ -550,6 +551,11 @@ Whether the learner is marshaled.}
 
     \item{\code{network}}{(\code{\link[torch:nn_module]{nn_module()}})\cr
 Shortcut for \code{learner$model$network}.}
+
+    \item{\code{graph_class}}{(\code{character(1)})\cr
+\code{"GraphTorch"}, which makes \code{\link[mlr3:as_learner]{as_learner()}} convert a
+\code{\link[mlr3pipelines:Graph]{Graph}} whose base learners are all \code{LearnerTorch}es into a \code{\link{GraphLearnerTorch}},
+see \code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}}.}
 
     \item{\code{param_set}}{(\code{\link[paradox:ParamSet]{ParamSet}})\cr
 The parameter set}

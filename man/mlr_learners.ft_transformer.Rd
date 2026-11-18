@@ -87,6 +87,7 @@ Gorishniy Y, Rubachev I, Khrulkov V, Babenko A (2021).
 \seealso{
 Other Learner:
 \code{\link{GraphLearnerTorch}},
+\code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}},
 \code{\link[=as_learner_torch]{as_learner_torch()}},
 \code{\link{mlr_learners.mlp}},
 \code{\link{mlr_learners.module}},
