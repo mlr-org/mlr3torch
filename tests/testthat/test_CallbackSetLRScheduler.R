@@ -224,6 +224,31 @@ test_that("1cycle works", {
   expect_class(mlp$network, c("nn_sequential", "nn_module"))
 })
 
+test_that("1cycle respects user-supplied epochs and steps_per_epoch", {
+  task = tsk("iris")
+
+  mlp_both = lrn("classif.mlp",
+    callbacks = t_clbk("lr_one_cycle", max_lr = 0.01, epochs = 20, steps_per_epoch = 10),
+    epochs = 2, batch_size = 50, neurons = 10
+  )
+  mlp_both$train(task)
+  expect_equal(mlp_both$model$callbacks$lr_one_cycle$total_steps, 200)
+
+  mlp_epochs = lrn("classif.mlp",
+    callbacks = t_clbk("lr_one_cycle", max_lr = 0.01, epochs = 20),
+    epochs = 2, batch_size = 50, neurons = 10
+  )
+  mlp_epochs$train(task)
+  expect_equal(mlp_epochs$model$callbacks$lr_one_cycle$total_steps, 60)
+
+  mlp_steps = lrn("classif.mlp",
+    callbacks = t_clbk("lr_one_cycle", max_lr = 0.01, steps_per_epoch = 10),
+    epochs = 2, batch_size = 50, neurons = 10
+  )
+  mlp_steps$train(task)
+  expect_equal(mlp_steps$model$callbacks$lr_one_cycle$total_steps, 20)
+})
+
 test_that("custom LR scheduler works", {
   # modeled after lr_step
   lr_subtract <- lr_scheduler(
