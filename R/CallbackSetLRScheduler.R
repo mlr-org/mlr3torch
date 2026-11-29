@@ -150,10 +150,8 @@ CallbackSetLRSchedulerOneCycle = R6Class("CallbackSetLRSchedulerOneCycle",
     #' @description
     #' Creates the scheduler using the optimizer from the context
     on_begin = function() {
-      private$.scheduler_args = insert_named(
-        private$.scheduler_args,
-        list(epochs = self$ctx$total_epochs, steps_per_epoch = self$ctx$loader_train$.length())
-      )
+      private$.scheduler_args$epochs = private$.scheduler_args$epochs %??% self$ctx$total_epochs
+      private$.scheduler_args$steps_per_epoch = private$.scheduler_args$steps_per_epoch %??% self$ctx$loader_train$.length()
 
       super$on_begin()
     }
