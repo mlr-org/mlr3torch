@@ -34,8 +34,12 @@ Converts a \code{\link[mlr3pipelines:Graph]{Graph}} representing a deep learning
 The graph either builds the network from \code{PipeOpTorch} operators and ends in a
 \code{\link[=mlr_pipeops_torch_model]{PipeOpTorchModel}}, or its base learner is a \code{\link{LearnerTorch}}, e.g.
 \code{po("scale") \%>>\% lrn("classif.mlp")}.
-The advantage over using \code{\link[mlr3:as_learner]{as_learner()}} is that the resulting learner exposes methods like
-\verb{$dataset()} and fields like \verb{$network}.
+If the graph branches between several base learners, all of them have to be of this kind.
+
+\code{\link[mlr3:as_learner]{as_learner()}} also returns a \code{\link{GraphLearnerTorch}} for such graphs, see
+\code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}}.
+In contrast to it, \code{as_learner_torch()} throws an error for other graphs, always clones the graph, and its
+id defaults to \code{"<task_type>.graph"}.
 }
 \examples{
 \dontshow{if (torch::torch_is_installed()) withAutoprint(\{ # examplesIf}
@@ -79,6 +83,7 @@ Other Graph Network:
 
 Other Learner:
 \code{\link{GraphLearnerTorch}},
+\code{\link[=as_learner.GraphTorch]{as_learner.GraphTorch()}},
 \code{\link{mlr_learners.ft_transformer}},
 \code{\link{mlr_learners.mlp}},
 \code{\link{mlr_learners.module}},

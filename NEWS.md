@@ -1,5 +1,15 @@
 # mlr3torch (development version)
 
+* `as_learner()` now returns a `GraphLearnerTorch` for a `Graph` whose base learners are all `LearnerTorch`es,
+  e.g. `po("scale") %>>% lrn("classif.mlp")` or a graph ending in `po("torch_model_classif")`,
+  so `as_learner_torch()` is no longer needed to get `$dataset()` and `$network`.
+  For this, `LearnerTorch` has the new field `$graph_class` (mlr3pipelines#1022).
+* `GraphLearnerTorch` now supports graphs that branch between several torch learners, and uses the
+  one that the selection of the branch activates.
+  It also supports nested `GraphLearner`s, e.g. `po("pca") %>>% as_learner(graph)`.
+  For graphs without a unique active torch learner, such as ensembles, its fields and methods
+  throw an informative error, while its construction still succeeds.
+
 # mlr3torch 0.4.0
 
 ## Breaking changes

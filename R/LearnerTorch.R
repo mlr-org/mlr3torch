@@ -579,6 +579,14 @@ LearnerTorch = R6Class("LearnerTorch",
       assert_ro_binding(rhs)
       self$state$model$network
     },
+    #' @field graph_class (`character(1)`)\cr
+    #' `"GraphTorch"`, which makes [`as_learner()`][mlr3::as_learner] convert a
+    #' [`Graph`][mlr3pipelines::Graph] whose base learners are all `LearnerTorch`es into a [`GraphLearnerTorch`],
+    #' see [`as_learner.GraphTorch()`].
+    graph_class = function(rhs) {
+      assert_ro_binding(rhs)
+      "GraphTorch"
+    },
     #' @field param_set ([`ParamSet`][paradox::ParamSet])\cr
     #'   The parameter set
     param_set = function(rhs) {
