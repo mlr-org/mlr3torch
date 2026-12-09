@@ -92,7 +92,7 @@ architecture = po("torch_ingress_num") %>>%
 
 To turn this into a learner, we configure the loss, optimizer, callbacks
 as well as the training arguments, and convert the resulting `Graph` via
-`as_learner_torch()`.
+`as_learner()`.
 
 ``` r
 graph_mlp = architecture %>>%
@@ -102,7 +102,7 @@ graph_mlp = architecture %>>%
   po("torch_model_classif",
     batch_size = 16, epochs = 50, device = "cpu")
 
-graph_lrn = as_learner_torch(graph_mlp)
+graph_lrn = as_learner(graph_mlp)
 ```
 
 To work with generic tensors, the `lazy_tensor` type can be used. It
@@ -182,7 +182,7 @@ Next, we prepend the preprocessing step that flattens the images so we
 can directly apply this learner to the unflattened MNIST task.
 
 ``` r
-deep_learner = as_learner_torch(
+deep_learner = as_learner(
   flattener %>>% deep_network
 )
 deep_learner$id = "deep_network"
